@@ -6,6 +6,7 @@ from trainyourfly.connectome_models.fast_linear import active_edges
 
 N = 400
 INPUTS = np.arange(100)
+TYPES = np.where(INPUTS % 3 == 0, "R7", "R1-6")
 READOUT = np.arange(360, 400)
 
 
@@ -33,7 +34,7 @@ def network():
 def test_number_of_useful_connections_is_kept(network, mode):
     src, dst, count = network
     new_src, new_dst, new_count = randomize_useful_connections(
-        src, dst, count, N, INPUTS, READOUT, mode=mode, random_state=1
+        src, dst, count, N, INPUTS, READOUT, mode=mode, random_state=1, input_types=TYPES
     )
 
     def useful(s, d):
@@ -55,4 +56,9 @@ def test_number_of_useful_connections_is_kept(network, mode):
 
     same_degrees = np.array_equal(np.bincount(src, minlength=N), np.bincount(new_src, minlength=N))
     assert same_degrees == (mode == "degree")
-    assert (set(src[old][src[old] < 100]) == set(new_src[old][new_src[old] < 100])) == (mode != "inputs")
+    assert (set(src[old][src[old] < 100]) == set(new_src[old][new_src[old] < 100])) == (
+        mode in ("degree", "uniform")
+    )
+    if mode == "inputs_by_type":
+        sources = [np.unique(s[old][s[old] < 100]) for s in (src, new_src)]
+        assert (TYPES[sources[0]] == "R7").sum() == (TYPES[sources[1]] == "R7").sum()

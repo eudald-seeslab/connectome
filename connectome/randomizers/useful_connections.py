@@ -13,6 +13,8 @@ of parameters that are really trained. The ones here do not:
     keeps at least one. The degrees are not preserved.
 ``inputs``
     As ``uniform``, and the photoreceptors are replaced by others chosen at random.
+``inputs_by_type``
+    As ``inputs``, but each photoreceptor is replaced by one of its type (R1-6, R7, R8).
 
 A useful connection is described by the passes in which it is active. Connections are
 only rewired among those active in the same passes, so that each one goes on being
@@ -27,7 +29,7 @@ import numpy as np
 
 from trainyourfly.connectome_models.fast_linear import active_edges
 
-MODES = ("degree", "uniform", "inputs")
+MODES = ("degree", "uniform", "inputs", "inputs_by_type")
 
 
 def _swap_targets(src, dst, taken, num_nodes, rng, sweeps=20):
@@ -73,14 +75,26 @@ def _uniform_bipartite(sources, targets, size, taken, num_nodes, rng):
 
 
 def randomize_useful_connections(
-    src, dst, syn_count, num_nodes, inputs, readout, num_passes=3, mode="degree", random_state=None
+    src,
+    dst,
+    syn_count,
+    num_nodes,
+    inputs,
+    readout,
+    num_passes=3,
+    mode="degree",
+    random_state=None,
+    input_types=None,
 ):
     """Return new ``(src, dst, syn_count)`` arrays, with the useful connections randomised.
 
     Nodes are given by index. The rest of the connections stay as they are, in place.
+    *input_types*, the type of each of the *inputs*, is only used by ``inputs_by_type``.
     """
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
+    if mode == "inputs_by_type" and input_types is None:
+        raise ValueError("inputs_by_type needs input_types")
     rng = np.random.default_rng(random_state)
     src, dst = src.astype(np.int64), dst.astype(np.int64)
     syn_count = syn_count.copy()
@@ -113,11 +127,16 @@ def randomize_useful_connections(
             new_src[edges], new_dst[edges] = np.divmod(drawn, num_nodes)
         syn_count[edges] = rng.permutation(syn_count[edges])
 
-    if mode == "inputs":
+    if mode in ("inputs", "inputs_by_type"):
         # Photoreceptors that also take part in later passes stay where they are
         busy = np.union1d(new_src[passes > 1], new_dst[useful])
         first = np.flatnonzero((passes == 1) & ~np.isin(new_src, busy))
         old_inputs, position = np.unique(new_src[first], return_inverse=True)
-        chosen = rng.choice(np.setdiff1d(inputs, busy), len(old_inputs), replace=False)
+        types = np.zeros(len(inputs)) if mode == "inputs" else np.asarray(input_types)
+        free = ~np.isin(inputs, busy)
+        chosen = np.empty_like(old_inputs)
+        for kind in np.unique(types):
+            moved = np.isin(old_inputs, inputs[types == kind])
+            chosen[moved] = rng.choice(inputs[free & (types == kind)], moved.sum(), replace=False)
         new_src[first] = chosen[position]
     return new_src, new_dst, syn_count

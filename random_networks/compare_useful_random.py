@@ -90,6 +90,23 @@ def save_graph(cache, name, src, dst, count, arrays, passes):
     )
 
 
+def save_input_types(cache):
+    """Save the cell type of each photoreceptor, for the graphs that need it."""
+    data = np.load(os.path.join(cache, "data.npz"))
+    folder = os.path.join(PROJECT_ROOT, "new_data")
+    neurons = pd.read_csv(os.path.join(folder, "classification.csv"), usecols=["root_id", "cell_type"])
+    pairs = pd.read_csv(
+        os.path.join(folder, "connections.csv"), usecols=["pre_root_id", "post_root_id"]
+    )
+    # Same neurons and order as in the synaptic matrix
+    connected = neurons["root_id"].isin(np.unique(pairs.to_numpy()))
+    types = neurons.loc[connected, "cell_type"].fillna("Unknown").to_numpy(dtype=str)
+    assert len(types) == data["num_nodes"], "the neurons are not those of the graph"
+    types = types[data["inputs"]]
+    assert set(types) <= {"R1-6", "R7", "R8"}, "some inputs are not photoreceptors"
+    np.save(os.path.join(cache, "input_types.npy"), types)
+
+
 def build_model(src, dst, count, data, passes, seed, device):
     """FastLinearModel with the useful connections only: the others have no effect."""
     n = int(data["num_nodes"])
@@ -120,9 +137,12 @@ def run(cache, name, mode, graph_seed, seed, passes, epochs, device):
     graph = np.load(os.path.join(cache, f"graph_{name}.npz"))
     src, dst, count = graph["src"], graph["dst"], graph["count"]
     if mode is not None:
+        types = None
+        if mode == "inputs_by_type":
+            types = np.load(os.path.join(cache, "input_types.npy"))
         src, dst, count = randomize_useful_connections(
             src, dst, count, int(data["num_nodes"]), data["inputs"], data["readout"],
-            passes, mode, graph_seed,
+            passes, mode, graph_seed, types,
         )
     model = build_model(src, dst, count, data, passes, seed, device)
 
@@ -188,7 +208,8 @@ def run(cache, name, mode, graph_seed, seed, passes, epochs, device):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--images", required=True, help="folder inside images/")
-    parser.add_argument("--graphs", type=int, default=20, help="random graphs of each kind")
+    parser.add_argument("--kinds", nargs="*", default=list(MODES), choices=MODES, help="random graphs")
+    parser.add_argument("--graphs", type=int, default=20, help="number of graphs of each kind")
     parser.add_argument("--seeds", type=int, default=2, help="training seeds of each random graph")
     parser.add_argument("--bio-seeds", type=int, default=20, help="training seeds of the biological graph")
     parser.add_argument("--strategies", nargs="*", default=[], help="graphs of new_data to add")
@@ -197,25 +218,32 @@ def main():
     parser.add_argument("--passes", type=int, default=3)
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--output", default=None, help="folder for the results and the cache")
+    parser.add_argument("--name", default="results", help="name of the table, which must be new")
     args = parser.parse_args()
 
     output = args.output or os.path.join(
         PROJECT_ROOT, "results", "useful_random", args.images.replace("/", "_")
     )
     cache = os.path.join(output, "cache")
+    path = os.path.join(output, f"{args.name}.csv")
+    if os.path.exists(path):
+        parser.error(f"{path} already exists: choose another --name")
     os.makedirs(cache, exist_ok=True)
     missing = [s for s in ["biological", *args.strategies]
                if not os.path.exists(os.path.join(cache, f"graph_{s}.npz"))]
     if missing or not os.path.exists(os.path.join(cache, "data.npz")):
         prepare(args.images, args.strategies, cache, args.passes)
 
+    if "inputs_by_type" in args.kinds and not os.path.exists(os.path.join(cache, "input_types.npy")):
+        save_input_types(cache)
+
     common = (args.passes, args.epochs)
     jobs = [(cache, "biological", None, 0, s, *common, "cpu") for s in range(args.bio_seeds)]
     jobs += [
         (cache, "biological", mode, g, 1000 * g + s, *common, "cpu")
-        for g in range(args.graphs) for mode in MODES for s in range(args.seeds)
+        for g in range(args.graphs) for mode in args.kinds for s in range(args.seeds)
     ]
-    rows, path = [], os.path.join(output, "results.csv")
+    rows = []
 
     def record(row):
         rows.append(row)

@@ -3,7 +3,10 @@ import pandas as pd
 
 from connectome.data_helpers import add_coords
 from connectome.randomizers import binned, connection_pruning, pruning, mantain_neuron_wiring_length
-from connectome.randomizers.randomizers_helpers import compute_total_synapse_length
+from connectome.randomizers.randomizers_helpers import (
+    compute_individual_synapse_lengths,
+    compute_total_synapse_length,
+)
 
 
 def _sample_network():
@@ -49,6 +52,46 @@ def test_binned_length_preservation():
     new_len = compute_total_synapse_length(shuffled, nc)
     rel_err = abs(new_len - orig_len) / orig_len
     assert rel_err < 0.2
+
+
+def test_rewiring_within_bins_changes_the_pairs_and_keeps_the_lengths():
+    rng = np.random.default_rng(0)
+    neurons = pd.DataFrame(rng.random((200, 3)) * 100, columns=["pos_x", "pos_y", "pos_z"])
+    neurons["root_id"] = np.arange(200) + 1000
+    pairs = rng.choice(200 * 200, 3000, replace=False)
+    pairs = pairs[pairs // 200 != pairs % 200]
+    conns = pd.DataFrame(
+        {
+            "pre_root_id": pairs // 200 + 1000,
+            "post_root_id": pairs % 200 + 1000,
+            "syn_count": rng.integers(1, 30, len(pairs)),
+        }
+    )
+
+    def rewire(seed):
+        return binned.rewire_within_distance_bins(
+            conns, neurons, bins=20, tolerance=0.02, random_state=seed
+        )
+
+    new = rewire(1)
+    ids = ["pre_root_id", "post_root_id"]
+    assert not new.duplicated(ids).any()
+    assert (new["pre_root_id"] != new["post_root_id"]).all()
+    assert sorted(new["syn_count"]) == sorted(conns["syn_count"])
+    # 7.5% of the pairs are connected: by chance few of them survive
+    assert len(new.merge(conns, on=ids)) < 0.15 * len(conns)
+
+    def per_bin(df, edges):
+        lengths = compute_individual_synapse_lengths(df, neurons)
+        return np.histogram(lengths, edges)[0], np.histogram(lengths, edges, weights=df["syn_count"])[0]
+
+    edges = np.quantile(compute_individual_synapse_lengths(conns, neurons), np.linspace(0, 1, 11))
+    edges[[0, -1]] += [-1e-3, 1e-3]
+    for old, rewired in zip(per_bin(conns, edges), per_bin(new, edges)):
+        np.testing.assert_allclose(old, rewired, atol=0.01 * old.sum())
+
+    pd.testing.assert_frame_equal(new, rewire(1))
+    assert not new.equals(rewire(2))
 
 
 # -----------------------------------------------------------------------------

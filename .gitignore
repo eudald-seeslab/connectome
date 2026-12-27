@@ -271,3 +271,5 @@ CLAUDE.md
 
 # manuscript stuff
 manuscript/
+# activations and graphs saved by compare_useful_random.py
+results/useful_random/**/cache/

@@ -6,10 +6,108 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
-from connectome.randomizers.numba_helpers import euclidean_rows
+from connectome.randomizers.numba_helpers import count_pairs_per_bin, euclidean_rows, find_pairs
 
 # Get logger for this module
 logger = get_logger(__name__)
+
+
+def _distinct_integers(rng, high: int, size: int) -> np.ndarray:
+    """*size* different integers of ``range(high)``, sorted, without listing the range."""
+    if size > high // 2:
+        return np.sort(rng.permutation(high)[:size])
+    chosen = np.unique(rng.integers(high, size=size))
+    while len(chosen) < size:
+        extra = rng.integers(high, size=size - len(chosen))
+        chosen = np.unique(np.concatenate([chosen, extra]))
+    return chosen
+
+
+def rewire_within_distance_bins(
+    connections: pd.DataFrame,
+    neurons: pd.DataFrame,
+    bins: int = 100,
+    tolerance: float = 0.01,
+    random_state: int | None = None,
+) -> pd.DataFrame:
+    """
+    Rewire the network at random, preserving the distribution of connection lengths.
+
+    The connections are grouped into *bins* quantile bins of length. Each bin gets
+    as many connections as it had, drawn uniformly among all the ordered pairs of
+    different neurons whose distance falls in the bin, connected or not before, and
+    the synapse counts of the bin are dealt at random among them. The number of
+    connections and of synapses of every bin is therefore exact, and the total
+    wiring length is preserved up to the width of the bins. The degrees of the
+    neurons are not preserved.
+
+    Parameters
+    ----------
+    connections : DataFrame
+        ``pre_root_id``, ``post_root_id`` and ``syn_count``, one row per pair.
+    neurons : DataFrame
+        ``root_id`` and the coordinates ``pos_x``, ``pos_y``, ``pos_z``, which must
+        have the same unit in the three axes. Only neurons in *connections* are used.
+    tolerance : float
+        Largest relative change accepted in the total wiring length.
+    """
+    rng = np.random.default_rng(random_state)
+    pre_ids = connections["pre_root_id"].to_numpy(dtype=np.int64)
+    post_ids = connections["post_root_id"].to_numpy(dtype=np.int64)
+    syn_count = connections["syn_count"].to_numpy()
+
+    ids = np.unique(np.concatenate([pre_ids, post_ids]))
+    coords = neurons.assign(root_id=neurons["root_id"].astype(np.int64)).set_index("root_id")
+    coords = coords.loc[ids, ["pos_x", "pos_y", "pos_z"]].to_numpy(dtype=np.float32)
+    num_neurons = len(ids)
+
+    lengths = euclidean_rows(
+        coords[np.searchsorted(ids, pre_ids)], coords[np.searchsorted(ids, post_ids)]
+    )
+    edges = np.unique(np.quantile(lengths, np.linspace(0, 1, bins + 1)))
+    if edges.size < 2:
+        raise ValueError("Distance distribution degenerate – cannot bin.")
+    num_bins = edges.size - 1
+
+    old_bins = np.minimum(np.searchsorted(edges, lengths, side="right") - 1, num_bins - 1)
+    needed = np.bincount(old_bins, minlength=num_bins)
+
+    # Number the candidate pairs of each bin, neuron by neuron, and draw some of them
+    available = count_pairs_per_bin(coords, edges)
+    drawn = []
+    for b in range(num_bins):
+        last = np.cumsum(available[:, b])
+        ranks = _distinct_integers(rng, last[-1], needed[b])
+        neuron = np.searchsorted(last, ranks, side="right")
+        first = last[neuron] - available[neuron, b]
+        drawn.append(np.column_stack([neuron, np.full(len(ranks), b), ranks - first]))
+    drawn = np.concatenate(drawn)
+    drawn = drawn[np.lexsort((drawn[:, 2], drawn[:, 1], drawn[:, 0]))]
+    pre, pair_bins = drawn[:, 0], drawn[:, 1]
+    starts = np.searchsorted(pre, np.arange(num_neurons + 1))
+    post = find_pairs(coords, edges, starts, pair_bins, drawn[:, 2])
+
+    # Deal the synapse counts of each bin at random among its new pairs
+    shuffled = rng.permutation(len(old_bins))
+    old_order = shuffled[np.argsort(old_bins[shuffled], kind="stable")]
+    new_order = np.argsort(pair_bins, kind="stable")
+    new_count = np.empty_like(syn_count)
+    new_count[new_order] = syn_count[old_order]
+
+    old_total = np.sum(lengths * syn_count, dtype=np.float64)
+    new_total = np.sum(euclidean_rows(coords[pre], coords[post]) * new_count, dtype=np.float64)
+    change = new_total / old_total - 1
+    logger.info(f"Total wiring length changed by {change:+.3%}")
+    if abs(change) > tolerance:
+        raise ValueError(f"Total wiring length changed by {change:+.3%}; use more bins.")
+
+    return (
+        pd.DataFrame(
+            {"pre_root_id": ids[pre], "post_root_id": ids[post], "syn_count": new_count}
+        )
+        .sort_values(["pre_root_id", "post_root_id"])
+        .reset_index(drop=True)
+    )
 
 
 def create_length_preserving_random_network(
@@ -21,8 +119,12 @@ def create_length_preserving_random_network(
     silent: bool = False,
 ):
     """
-    Create a randomized network that preserves the total wiring length.
-    Process bin by bin to reduce memory usage.
+    Shuffle the synapse counts among the connections of each distance bin.
+
+    The pre- and post-synaptic ids are permuted together, so the connected pairs
+    are exactly those of *connections*: only their synapse counts change. This is
+    the graph of the first version of the paper (strategy ``binned``). To also
+    randomise which neurons are connected, use :func:`rewire_within_distance_bins`.
     """
     connections = connections.copy()
     neurons = neurons.copy()

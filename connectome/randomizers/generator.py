@@ -6,7 +6,10 @@ from paths import PROJECT_ROOT
 from connectome.data_helpers import (
     load_neuron_coordinates,
 )
-from connectome.randomizers.binned import create_length_preserving_random_network
+from connectome.randomizers.binned import (
+    create_length_preserving_random_network,
+    rewire_within_distance_bins,
+)
 from connectome.randomizers.connection_pruning import match_wiring_length_with_connection_pruning
 from connectome.randomizers.pruning import match_wiring_length_with_random_pruning
 from connectome.randomizers.mantain_neuron_wiring_length import mantain_neuron_wiring_length
@@ -84,6 +87,13 @@ def generate_random_connectome(u_config):
             connections, neuron_coords, bins=100, tolerance=0.01
         )
 
+    elif strategy == "binned_rewired":
+        randomized = rewire_within_distance_bins(
+            connections,
+            load_neuron_coordinates(root_dir=PROJECT_ROOT, nanometres=True),
+            random_state=seed,
+        )
+
     elif strategy == "neuron_binned":
         randomized = mantain_neuron_wiring_length(
             connections,
@@ -91,7 +101,6 @@ def generate_random_connectome(u_config):
             bins=20,
             min_connections_for_binning=10,
             random_state=seed,
-            tolerance=0.01,
         )
     else:
         raise ValueError(f"Unknown randomization strategy '{strategy}'.")

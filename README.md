@@ -159,6 +159,8 @@ python training/sweep.py --sweep regularisation
 
 The four randomization strategies are implemented in `connectome/randomizers/` and driven from `random_networks/random_networks.ipynb`. Wiring-length statistics, sanity checks, and the Weber-ratio comparison across ensembles are in the same folder. Because each randomization is a single sampled instance, the exact graph files used in the paper are included in the Zenodo record rather than regenerated.
 
+Two later additions are not part of the paper. While `binned` keeps the connected pairs and only reshuffles their synapse counts within each distance bin, `binned_rewired` also draws new pairs at random within each bin (seeded, with coordinates in nm). `random_networks/compare_useful_random.py` compares the biological graph with random ones that have as many *useful* connections, that is, connections that can carry signal from the photoreceptors to the readout, over many graphs and training seeds.
+
 ## Reproducing the paper
 
 | Figure | Where it is made |

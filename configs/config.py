@@ -12,6 +12,9 @@ train_edges = True
 train_neurons = False
 refined_synaptic_data = False
 synaptic_limit = True
+# Train the exact, much cheaper equivalent of the model whenever it is linear
+# (train_neurons = False, neuron_dropout = 0, voronoi_criteria = "R7")
+fast_linear = True
 
 # Other often changing vars
 batch_size = 8

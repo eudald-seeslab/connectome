@@ -14,7 +14,7 @@ The core model lives in the [train-your-fly](https://github.com/eudald-seeslab/t
 
 ## The model in one paragraph
 
-We use the FlyWire whole-brain connectome, version 783, with 139,255 proofread neurons and 54.5 million synaptic contacts. Photoreceptor terminals (R1-6, R7, R8) are projected onto a plane, and a Voronoi tessellation seeded at the R7 positions defines one catchment region per ommatidium. Every input image is averaged inside each region, and each photoreceptor type reads the channel matching its spectral sensitivity. These retinal activations then propagate through the graph for a small number of message-passing steps. At each step a neuron sums the activity of its presynaptic partners, weighted by the anatomical synapse count and a learned gain bounded in [-1, 1], and applies a tanh nonlinearity. After the last step, the population activity of the Kenyon cells is passed to a linear classifier.
+We use the FlyWire whole-brain connectome, version 783, with 139,255 proofread neurons and 54.5 million synaptic contacts. Photoreceptor terminals (R1-6, R7, R8) are projected onto a plane, and a Voronoi tessellation seeded at the R7 positions defines one catchment region per ommatidium. Every input image is averaged inside each region, and each photoreceptor type reads the channel matching its spectral sensitivity. These retinal activations then propagate through the graph for a small number of message-passing steps. At each step a neuron sums the activity of its presynaptic partners, weighted by the anatomical synapse count and a learned gain bounded in [-1, 1] by a tanh. No activation function is applied between steps, so the model is a linear classifier of the photoreceptor activations whose weights are constrained by the wiring. After the last step, the population activity of the Kenyon cells is passed to a linear classifier.
 
 ## What the fly can do
 
@@ -141,7 +141,7 @@ Adjust parameters in `configs/config.py`, then:
 python training/train.py
 ```
 
-The switches that matter most are `data_type` (which image folder to train on), `NUM_CONNECTOME_PASSES`, `train_edges` / `train_neurons` (which parameters are learned), and `randomization_strategy` (`None` for the biological graph, or `unconstrained`, `conn_pruned`, `binned`, `neuron_binned`). Runs are logged to [Weights & Biases](https://wandb.ai/) when `wandb_` is enabled.
+The switches that matter most are `data_type` (which image folder to train on), `NUM_CONNECTOME_PASSES`, `train_edges` / `train_neurons` (which parameters are learned), and `randomization_strategy` (`None` for the biological graph, or `unconstrained`, `conn_pruned`, `binned`, `neuron_binned`). With `fast_linear = True` (the default), these linear models are trained with an exact but much cheaper equivalent that skips the synapses that cannot carry signal from the retina to the readout; training thresholds, neuron dropout, or random Voronoi seeds fall back to the full model. Runs are logged to [Weights & Biases](https://wandb.ai/) when `wandb_` is enabled.
 
 For multitask training, also configure `configs/config_multitasking_dirs.py`:
 

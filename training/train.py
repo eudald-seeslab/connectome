@@ -29,6 +29,7 @@ from trainyourfly.utils.utils import (
     clean_model_outputs
 )
 from trainyourfly.data.data_processing import DataProcessor
+from trainyourfly.connectome_models.fast_linear import FastLinearModel, cache_activations
 from trainyourfly.connectome_models.graph_models import FullGraphModel
 from trainyourfly.integrations.wandb_tracker import WandBTracker
 
@@ -40,6 +41,36 @@ warnings.filterwarnings(
 )
 
 from torch.optim import AdamW as TorchAdamW
+
+
+def use_fast_linear(u_config):
+    """Whether FastLinearModel can replace FullGraphModel with this configuration."""
+    return (
+        u_config.fast_linear
+        and not u_config.train_neurons
+        and not u_config.neuron_dropout
+        and u_config.voronoi_criteria == "R7"
+    )
+
+
+def get_batch_loader(model, data_processor, paths):
+    """Return a function that maps image paths to ``(inputs, labels)``.
+
+    FastLinearModel works on photoreceptor activations, computed here once per image.
+    """
+    if not isinstance(model, FastLinearModel):
+        return lambda batch: data_processor.process_batch(
+            *data_processor.get_data_from_paths(batch)
+        )
+
+    activations, labels = cache_activations(data_processor, paths, model.input_nodes)
+    row = {path: i for i, path in enumerate(paths)}
+
+    def get_batch(batch):
+        rows = torch.tensor([row[path] for path in batch], device=labels.device)
+        return activations[rows], labels[rows]
+
+    return get_batch
 
 
 def main(tracker, sweep_config=None):
@@ -71,7 +102,10 @@ def main(tracker, sweep_config=None):
     training_images = get_image_paths(u_config.TRAINING_DATA_DIR, u_config.small_length)
     data_processor = DataProcessor(u_config)
 
-    model = FullGraphModel(data_processor, u_config, random_generator).to(u_config.DEVICE)
+    fast_linear = use_fast_linear(u_config)
+    logger.info(f"Using the {'fast linear' if fast_linear else 'full'} model.")
+    model_class = FastLinearModel if fast_linear else FullGraphModel
+    model = model_class(data_processor, u_config, random_generator).to(u_config.DEVICE)
 
     # Optimizer: fused AdamW (available with CUDA≥11.4)
     optimizer = TorchAdamW(model.parameters(), lr=u_config.base_lr, fused=True)
@@ -95,11 +129,22 @@ def main(tracker, sweep_config=None):
     if u_config.resume_checkpoint is not None:
         checkpoint_path = os.path.join("models", u_config.resume_checkpoint)
         checkpoint = torch.load(checkpoint_path, map_location=u_config.DEVICE)
-        model.load_state_dict(checkpoint["model"])
-        optimizer.load_state_dict(checkpoint["optimizer"])
+        if fast_linear:
+            model.load_full_state_dict(checkpoint["model"])
+        else:
+            model.load_state_dict(checkpoint["model"])
+        # The two models have different parameters, and so does their optimizer state
+        saved = checkpoint["optimizer"]["state"]
+        parameters = [p for group in optimizer.param_groups for p in group["params"]]
+        if all(saved[i]["exp_avg"].shape == parameters[i].shape for i in saved):
+            optimizer.load_state_dict(checkpoint["optimizer"])
+        else:
+            logger.warning("Checkpoint from the other model type: the optimizer starts afresh.")
 
     # Print model details
     model_summary(model)
+
+    get_batch = get_batch_loader(model, data_processor, training_images)
 
     # train
     model.train()
@@ -116,14 +161,14 @@ def main(tracker, sweep_config=None):
                 if u_config.voronoi_criteria == "all":
                     data_processor.voronoi_cells.recreate()
                     data_processor.update_voronoi_state()
-                images, labels = data_processor.get_data_from_paths(batch_files)
                 if i % u_config.wandb_images_every == 0:
+                    images, _ = data_processor.get_data_from_paths(batch_files[:1])
                     p, title = data_processor.plot_input_images(
                         images[0], u_config.voronoi_colour, u_config.voronoi_width
                         )
                     tracker.log_image(p, basename(batch_files[0]), title)
 
-                inputs, labels = data_processor.process_batch(images, labels)
+                inputs, labels = get_batch(batch_files)
 
                 optimizer.zero_grad(set_to_none=True)
                 with autocast(device_type="cuda", dtype=torch.float16):
@@ -177,14 +222,14 @@ def main(tracker, sweep_config=None):
     test_results = initialize_results_df()
 
     model.eval()
+    get_batch = get_batch_loader(model, data_processor, testing_images)
     iterations = get_iteration_number(len(testing_images), u_config)
     with torch.no_grad():
         for _ in tqdm(range(iterations)):
             batch_files, already_selected_testing = select_random_images(
                 testing_images, batch_size, already_selected_testing
             )
-            images, labels = data_processor.get_data_from_paths(batch_files)
-            inputs, labels = data_processor.process_batch(images, labels)
+            inputs, labels = get_batch(batch_files)
             inputs = inputs.to(u_config.DEVICE)
             labels = labels.to(u_config.DEVICE)
 

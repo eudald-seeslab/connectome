@@ -1,0 +1,6 @@
+load("data/neu_Mi1.RData"); load("data/med_ixy.RData"); load("data/eyemap.RData"); load("data/Mi1_ind.RData")
+w<-function(x,f)write.csv(x,paste0("../",f,".csv"),row.names=FALSE)
+w(data.frame(mi1=seq_len(nrow(Mi1_M10_xyz)),Mi1_M10_xyz,m5=Mi1_M5_xyz,neu=Mi1_neu_ind),"mi1")
+w(as.data.frame(med_ixy),"grid"); w(data.frame(mi1=eyemap[,1],lens=eyemap[,2],ucl_rot_sm),"directions")
+sk<-do.call(rbind,lapply(seq_along(Mi1),function(i){d<-Mi1[[i]]$d;data.frame(neu=i,d[,c("X","Y","Z")])})); w(sk,"skeletons")
+w(data.frame(n=rep(seq_along(Mi1_ind_PR),lengths(Mi1_ind_PR)),mi1=unlist(Mi1_ind_PR)),"pr_number")

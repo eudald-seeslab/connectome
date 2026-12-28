@@ -1,0 +1,49 @@
+clear Mi1 with a direction: 447 of 778
+mean direction [ 0.32 -0.55  0.1 ] z range -0.94 0.99
+       min   50%    max
+azim  -5.0  51.0  155.0
+elev -70.0   9.0   82.0
+spacing between ommatidia, degrees 4.6
+R7/R8 in the medulla by anatomy 97 column spacing nm 4922.0
+===== OLD
+R1-6: n=898 r horizontal -0.90 vertical 0.68
+R7/R8 by contacts with Mi1: n=195 r horizontal 0.27 vertical 0.32
+R7/R8 by anatomy: n=97 r horizontal 0.63 vertical 0.38
+ map of degree 1 from R1-6, median error in degrees (90%): R1-6 5.7 (15.1); R7/R8 contacts 49.8 (92.4); R7/R8 anatomy 63.1 (101.2); shuffled 49.7
+ map of degree 3 from R1-6, median error in degrees (90%): R1-6 4.1 (15.3); R7/R8 contacts 50.5 (94.4); R7/R8 anatomy 65.0 (102.2); shuffled 49.5
+===== CORRECTED
+R1-6: n=898 r horizontal -0.90 vertical 0.68
+R7/R8 by contacts with Mi1: n=195 r horizontal -0.73 vertical 0.30
+R7/R8 by anatomy: n=97 r horizontal -0.73 vertical -0.08
+ map of degree 1 from R1-6, median error in degrees (90%): R1-6 5.6 (15.0); R7/R8 contacts 7.6 (35.3); R7/R8 anatomy 11.9 (72.2); shuffled 44.7
+ map of degree 3 from R1-6, median error in degrees (90%): R1-6 3.9 (15.2); R7/R8 contacts 5.3 (37.4); R7/R8 anatomy 12.7 (75.7); shuffled 43.9
+column by anatomy against by contacts, degrees: median 0.0 n 22 same 0.68
+{'connections': 164, 'neighbours': 31} {'R8': 183, 'R7': 12}
+=================== details
+R1-6 n=898 median 3.9, within 2 ommatidia (9.2 deg) 0.82, over 30 deg 0.01
+contacts connections n=164 median 4.2, within 2 ommatidia (9.2 deg) 0.70, over 30 deg 0.05
+contacts neighbours n=31 median 62.5, within 2 ommatidia (9.2 deg) 0.00, over 30 deg 0.77
+anatomy < 1000 connections n=5 median 11.0, within 2 ommatidia (9.2 deg) 0.20, over 30 deg 0.00
+anatomy < 1000 neighbours n=3 median 33.7, within 2 ommatidia (9.2 deg) 0.33, over 30 deg 0.67
+anatomy < 2000 connections n=20 median 4.6, within 2 ommatidia (9.2 deg) 0.65, over 30 deg 0.05
+anatomy < 2000 neighbours n=7 median 33.7, within 2 ommatidia (9.2 deg) 0.29, over 30 deg 0.57
+anatomy < 3000 connections n=40 median 9.2, within 2 ommatidia (9.2 deg) 0.50, over 30 deg 0.07
+anatomy < 3000 neighbours n=27 median 48.5, within 2 ommatidia (9.2 deg) 0.15, over 30 deg 0.67
+anatomy < 4000 connections n=58 median 9.3, within 2 ommatidia (9.2 deg) 0.50, over 30 deg 0.10
+anatomy < 4000 neighbours n=39 median 42.1, within 2 ommatidia (9.2 deg) 0.15, over 30 deg 0.69
+degrees per half image: along x -> (back, up) [-59.  36.] along y -> [39. 57.]
+rotation of the image x axis 31.0 of the y axis 34.0
+R1-6 r x-azimuth -0.89 x-elev 0.41 y-elev 0.64 y-azim 0.68
+  two halves of the partners agree within 5 px
+placed without Mi1, column by contact with Mi1 n=152 median 3.8, within 2 ommatidia (9.2 deg) 0.72, over 30 deg 0.03
+placed without Mi1, column by anatomy <2 um n=20 median 4.2, within 2 ommatidia (9.2 deg) 0.60, over 30 deg 0.00
+=================== more
+left all {('R7', 'connections'): 361, ('R7', 'neighbours'): 311, ('R8', 'connections'): 429, ('R8', 'neighbours'): 241}
+left selected {('R7', 'connections'): 203, ('R7', 'neighbours'): 166, ('R8', 'connections'): 248, ('R8', 'neighbours'): 120}
+right all {('R7', 'connections'): 611, ('R7', 'neighbours'): 60, ('R8', 'connections'): 606, ('R8', 'neighbours'): 48}
+right selected {('R7', 'connections'): 346, ('R7', 'neighbours'): 46, ('R8', 'connections'): 351, ('R8', 'neighbours'): 33}
+{8: 52, 7: 26, 6: 22, 5: 7, 4: 5, 3: 3, 2: 2}
+equator Mi1: Zhao elevation {'min': -2.0, '50%': 6.0, 'max': 12.0}
+R1-6 of the equator in our image: n 309 angle of their line to the horizontal -31.0 spread [119.  21.]
+those of the neighbours, with 1 to 4 synapses n=7 median 33.8, within 2 ommatidia (9.2 deg) 0.00, over 30 deg 0.71
+left, by neighbours: 552 with some usable synapse 301 without any connection at all 29

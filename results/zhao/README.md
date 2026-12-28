@@ -2,3 +2,7 @@ The left eye against the eye map of Zhao et al. 2025 (https://doi.org/10.1038/s4
 
 1. In an empty folder outside the repository, download `data/` from https://github.com/reiserlab/eyemap_T4 (GPL 3, not copied here) and, inside a subfolder `repo` that holds it, run `Rscript --vanilla export.R`: it writes the tables one folder up.
 2. From `connectome`: `PYTHONPATH=. .venv/bin/python results/zhao/match.py <folder>` pairs their Mi1 with those of FlyWire; then `results/zhao/compare.py <folder>` compares the places.
+
+`compare.txt` is from before the eyes were straightened (their files are in `new_data/before_2026-12-28/eyes_before_straightening`). What came out of it is in `data_processing/place_photoreceptors.py`: the left R7 and R8 are placed with this map (`columns.py <folder>` writes `new_data/left_columns_zhao.csv`) and both images are turned.
+
+**Tilt of the images.** Left: 34 degrees with the matched columns; 31 to 35 from the equator, seen as the lamina cartridges with 7 or 8 R1-6. The value used is 33. Right, which is not in the map: 14 degrees (95 % 12 to 16) comparing, for 352 cell types, the mean place of what they receive in both eyes (`homologous_types.py <folder>`), which assumes that the two sides of the brain are alike; 19 from its equator, with only 5 cartridges. The value used is 14, give or take 5. T4 and T5 give the same with 8 and with 20 (`results/motion/straight_tilt*.csv`).

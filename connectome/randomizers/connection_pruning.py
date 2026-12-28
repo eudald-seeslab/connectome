@@ -168,7 +168,7 @@ def match_wiring_length_with_connection_pruning(
         if abs(ratio - 1.0) <= tolerance:
             if not silent:
                 logger.info(f"[CONN_PRUNE] Converged with ratio {ratio:.4f}")
-                break
+            break
 
         # Adaptive batch sizing based on how far we are from target
         if adaptive_batch:

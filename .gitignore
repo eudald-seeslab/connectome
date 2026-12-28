@@ -273,3 +273,8 @@ CLAUDE.md
 manuscript/
 # activations and graphs saved by compare_useful_random.py
 results/useful_random/**/cache/
+
+# Intermediate files of the experiments: they can be made again
+results/**/cache*/
+results/**/*.npz
+results/**/*.npy

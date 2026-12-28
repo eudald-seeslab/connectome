@@ -1,0 +1,9 @@
+task,readout,noise,test
+shapes,kenyon,0.0,0.5577
+shapes,kenyon,0.1,0.5278
+shapes,mbon,0.0,0.5369
+shapes,mbon,0.1,0.5177
+numerosity,kenyon,0.0,0.6139
+numerosity,kenyon,0.1,0.59
+numerosity,mbon,0.0,0.6138
+numerosity,mbon,0.1,0.5671

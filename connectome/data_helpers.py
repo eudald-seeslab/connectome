@@ -121,12 +121,13 @@ def load_connections(file_name: str = "connections.csv", root_dir: str = PROJECT
 def load_neuron_coordinates(
     file_name: str = "neuron_annotations.tsv",
     root_dir: str = PROJECT_ROOT,
-    nanometres: bool = False,
+    nanometres: bool = True,
 ) -> pd.DataFrame:
     """Load the master neuron annotation table with cleaned coordinates.
 
     The table gives the coordinates in FlyWire voxels of 4 x 4 x 40 nm, so distances
-    computed from them underweight the z axis tenfold. ``nanometres=True`` converts them.
+    computed from them underweight the z axis tenfold. They are converted to nanometres
+    unless ``nanometres=False``.
     """
     path = os.path.join(root_dir, "new_data", file_name)
 

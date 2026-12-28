@@ -35,7 +35,7 @@ SWEEP_DEFS["general"] = {
         "eye": {"values": ["left", "right"]},
         "train_edges": {"values": [True, False]},
         "train_neurons": {"values": [True, False]},
-        "final_layer": {"values": ["mean", "nn"]},
+        "final_layer": {"values": ["mean", "nn", "mbon"]},
     },
 }
 
@@ -76,7 +76,7 @@ SWEEP_DEFS["regularisation"] = {
         "train_neurons": {"values": [True, False]},
         "train_edges": {"values": [True, False]},
         "refined_synaptic_data": {"values": [True, False]},
-        "final_layer": {"values": ["mean", "nn"]},
+        "final_layer": {"values": ["mean", "nn", "mbon"]},
     },
 }
 

@@ -90,7 +90,7 @@ def generate_random_connectome(u_config):
     elif strategy == "binned_rewired":
         randomized = rewire_within_distance_bins(
             connections,
-            load_neuron_coordinates(root_dir=PROJECT_ROOT, nanometres=True),
+            neuron_coords,
             random_state=seed,
         )
 

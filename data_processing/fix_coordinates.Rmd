@@ -158,6 +158,8 @@ ggplot() +
   theme_minimal()
 ```
 
+**These files are not final.** The assignment of R7 and R8 above compares coordinates in different units (rescaled to [0, 1] against raw PCs), so it places them almost at random, and the sign of the PCs is arbitrary, so an eye can be upside down. `place_photoreceptors.py` corrects both: write these files to another folder, `new_data/before_2026-12-28`, and run it on them.
+
 ```{r}
 r1_6_data |> 
   mutate(assigned_x = PC1, assigned_y = PC2) |>
@@ -166,7 +168,7 @@ r1_6_data |>
   # rescale x and y axis to go from 0 to 512
   mutate(x_axis = (x_axis - min(x_axis)) / (max(x_axis) - min(x_axis)) * 512,
          y_axis = (y_axis - min(y_axis)) / (max(y_axis) - min(y_axis)) * 512) |>
-  write_csv(glue("new_data/{side_}_visual_positions_all_neurons.csv"))
+  write_csv(glue("new_data/before_2026-12-28/{side_}_visual_positions_all_neurons.csv"))
 
 
 r1_6_data |> 
@@ -177,7 +179,7 @@ r1_6_data |>
     # rescale x and y axis to go from 0 to 512
   mutate(x_axis = (x_axis - min(x_axis)) / (max(x_axis) - min(x_axis)) * 512,
          y_axis = (y_axis - min(y_axis)) / (max(y_axis) - min(y_axis)) * 512) |>
-  write_csv(glue("new_data/{side_}_visual_positions_selected_neurons.csv"))
+  write_csv(glue("new_data/before_2026-12-28/{side_}_visual_positions_selected_neurons.csv"))
 ```
 
 Clean neuron information and create a file to be used for classification

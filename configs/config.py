@@ -10,7 +10,7 @@ from paths import PROJECT_ROOT
 data_type = "one_to_ten"
 train_edges = True
 train_neurons = False
-refined_synaptic_data = False
+refined_synaptic_data = True  # one sign per neuron; the gains then go from 0 to 1
 synaptic_limit = True
 # Train the exact, much cheaper equivalent of the model whenever it is linear
 # (train_neurons = False, neuron_dropout = 0, voronoi_criteria = "R7")
@@ -39,14 +39,19 @@ CONNECTOME_DATA_DIR = "new_data"
 
 # Training configuration
 num_epochs = 100
-base_lr = 0.0003
+base_lr = 0.01  # the best of 0.003, 0.01 and 0.03 on the validation images. It was 0.0003, too low to finish learning
 patience = 2
 save_every_checkpoint = False
 
 # Model architecture and biological parameters
 neurons = "all"  # "selected" or "all"
 voronoi_criteria = "R7"  #  "R7" or "all"
-final_layer = "mean"  # "mean" or "nn"
+final_layer = "mean"  # "mean", "nn" (one weight per Kenyon cell) or "mbon" (through the output neurons)
+# With final_layer = "mbon": the gains that are trained, one per output neuron ("neurons"),
+#  one per connection ("edges") or "none"; and the output neurons that drive avoidance, the
+#  glutamatergic ones (Aso et al. 2014). The other MBONs drive approach
+mbon_gains = "neurons"
+avoidance_mbon_types = ["MBON01", "MBON02", "MBON03", "MBON04", "MBON05", "MBON06", "MBON07"]
 # Some papers use a subset of neurons to compute the final decision (e.g. https://www-science.org/doi/full/10.1126/sciadv.abq7592)
 # If None, all neurons are used
 num_decision_making_neurons = None  # None or a number
@@ -58,13 +63,14 @@ lambda_func = leaky_relu  # any torch activation function
 # we need to normalize the output of the connectome to avoid exploding gradients
 # before applying the activation function (above)
 neuron_normalization = "min_max"  # "log1p" or "min_max"
+readout_normalization = "image"  # "image" (each one on its own) or "batch" (the 8 together)
 # Shut off some neurons based on their cell_type
 filtered_celltypes = []
-# You can also filter a fraction of the neurons
+# You can also keep only a fraction of the neurons
 # Note: it's a fraction of the number of neurons after filtering by cell type
 # and also after removing the protected cell types (R1-6, R7, R8, and the rational cell types)
 # None if you don't want to filter
-filtered_fraction = 0.25
+filtered_fraction = None
 # droputs: there is a dropout for the neuron activations to simulate that, for some reason
 #  (oscillations, the neuron having fired too recently, etc) the neuron does not fire
 neuron_dropout = 0

@@ -278,3 +278,4 @@ results/useful_random/**/cache/
 results/**/cache*/
 results/**/*.npz
 results/**/*.npy
+results/retrain/done_*
